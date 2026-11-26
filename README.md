@@ -2,16 +2,14 @@
 
 A Manifest V3 browser extension for Google Chrome, Microsoft Edge, Brave, and other Chromium-based browsers that completely bypasses **`disable-devtool`** and aggressive anti-debugging mechanisms on web applications.
 
-Inspired by [aravindanve's Gist (Bypass disable-devtool)](https://gist.github.com/aravindanve/3e13d995fac35e4a07c236b11cc432c7).
-
 ---
 
 ## 🚀 Key Advantages Over Manual Workarounds
 
-In the original gist, bypassing `disable-devtool` required:
+Traditionally, attempting to bypass `disable-devtool` required tedious manual workarounds:
 1. Typing `javascript:DisableDevtool.isSuspend = true` in the address bar on every navigation.
-2. Setting up custom URL blocker extensions for CDN scripts (`||cdn.jsdelivr.net/npm/disable-devtool$script`).
-3. For bundled scripts (Webpack, Vite, Rollup): Opening DevTools, finding `already running` in minified source files, setting up Chrome "Local Overrides", adding a `return;` statement, and saving locally for each site.
+2. Setting up custom URL blocker rules for CDN scripts (`||cdn.jsdelivr.net/npm/disable-devtool$script`).
+3. For bundled scripts (Webpack, Vite, Rollup): Opening DevTools, finding `already running` in minified source files, setting up Chrome "Local Overrides", adding an early `return;` statement, and saving locally for each site.
 
 **This extension automates all of this seamlessly and transparently:**
 * **Zero Configuration**: Defeats both external CDN scripts and bundled/inlined modules automatically.
@@ -46,11 +44,11 @@ Event capture phase interception                          Defuses debugger loops
 Unlocks F12, Ctrl+Shift+I/J/C, Right-Click, Selection    blocks tab closure / redirects
 ```
 
-### 1. Bundled Script Interception (The Core Gist Problem Solved)
+### 1. Bundled Script Interception (Bypassing Inlined Modules)
 Bundled npm packages don't expose globals. However, `disable-devtool` defines its public controller via:
 ```javascript
 var R = Object.assign(function(e) {
-  if (R.isRunning) return t("already running"); // <-- Gist author targeted this line!
+  if (R.isRunning) return t("already running"); // <-- Early bailout target
   ...
 }, {
   isRunning: false,
