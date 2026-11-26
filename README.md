@@ -76,18 +76,22 @@ immediately bails out! The package is never initialized, no timers start, and no
 
 ## 📦 Installation Instructions
 
-1. **Open Extension Management**:
-   * Google Chrome: Go to `chrome://extensions`
-   * Microsoft Edge: Go to `edge://extensions`
-   * Brave: Go to `brave://extensions`
-2. **Enable Developer Mode**:
-   * Toggle the **Developer mode** switch in the top right corner.
-3. **Load the Extension**:
-   * Click **Load unpacked**.
-   * Select the extension folder:
-     `C:\Users\DIPESH\.gemini\antigravity\scratch\anti-devtools-bypass-extension`
-4. **Pin the Extension**:
-   * Click the puzzle piece icon in your browser toolbar and pin **Anti-DevTools Bypass**.
+1. **Download or Clone the Repository**:
+   ```bash
+   git clone https://github.com/Dszae/bypass-disable-devtool.git
+   ```
+   *(Alternatively, click **Code > Download ZIP** and extract it).*
+2. **Open Extension Settings in Your Browser**:
+   * Google Chrome: `chrome://extensions`
+   * Microsoft Edge: `edge://extensions`
+   * Brave: `brave://extensions`
+3. **Enable Developer Mode**:
+   * Toggle the **Developer mode** switch in the top-right corner.
+4. **Load the Extension**:
+   * Click the **Load unpacked** button.
+   * Select the cloned or extracted `bypass-disable-devtool` folder.
+5. **Pin the Extension**:
+   * Click the puzzle piece icon on your browser toolbar and pin **Anti-DevTools Bypass**.
 
 ---
 
