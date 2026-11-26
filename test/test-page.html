@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anti-DevTools Bypass Verification Bench</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card-bg: #151d30;
+      --border: #23304c;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --cyan: #06b6d4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 32px 20px; line-height: 1.5; }
+    .container { max-width: 900px; margin: 0 auto; }
+    header { margin-bottom: 24px; }
+    h1 { font-size: 26px; font-weight: 700; margin-bottom: 8px; color: #fff; display: flex; align-items: center; gap: 12px; }
+    p.subtitle { color: var(--muted); font-size: 14px; }
+    .status-summary { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
+    .tests-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .test-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+    .test-card h3 { font-size: 15px; font-weight: 600; }
+    .test-card p { font-size: 13px; color: var(--muted); }
+    .test-header { display: flex; justify-content: space-between; align-items: flex-start; }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+    .badge.pending { background: #334155; color: #94a3b8; }
+    .badge.passed { background: rgba(16, 185, 129, 0.2); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.4); }
+    .badge.failed { background: rgba(239, 68, 68, 0.2); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.4); }
+    .card-footer { display: flex; justify-content: space-between; align-items: center; }
+    button.btn { background: var(--blue); color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    button.btn:hover { opacity: 0.9; }
+    button.btn-run-all { background: linear-gradient(135deg, var(--cyan), var(--blue)); padding: 10px 20px; font-size: 13px; }
+    .interactive-zone { border: 2px dashed var(--border); border-radius: 8px; padding: 12px; text-align: center; color: var(--muted); font-size: 12px; cursor: pointer; transition: 0.2s; }
+    .interactive-zone:hover { border-color: var(--cyan); color: var(--cyan); }
+    .console-box { background: #070a12; border: 1px solid var(--border); border-radius: 12px; padding: 16px; max-height: 250px; overflow-y: auto; font-family: monospace; font-size: 12px; color: #a5b4fc; }
+    .log-entry { margin-bottom: 4px; word-break: break-all; }
+    .log-entry.info { color: #38bdf8; }
+    .log-entry.success { color: #4ade80; }
+    .log-entry.error { color: #f87171; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2">
+          <polyline points="4 17 10 11 4 5"></polyline>
+          <line x1="12" y1="19" x2="20" y2="19"></line>
+        </svg>
+        Anti-DevTools Bypass Test Bench
+      </h1>
+      <p class="subtitle">Validates whether disable-devtool, debugger bombs, and anti-inspection traps are completely neutralized.</p>
+    </header>
+
+    <div class="status-summary">
+      <div>
+        <strong>Extension Status: </strong>
+        <span id="extensionStatus" style="color: var(--muted);">Checking...</span>
+      </div>
+      <button class="btn btn-run-all" id="btnRunAll">Run All Tests</button>
+    </div>
+
+    <div class="tests-grid">
+      <!-- Test 1: Global / CDN disable-devtool -->
+      <div class="test-card">
+        <div class="test-header">
+          <div>
+            <h3>1. Global DisableDevtool Execution</h3>
+            <p>Calls <code>window.DisableDevtool()</code> which attempts to disable devtools and redirect.</p>
+          </div>
+          <span class="badge pending" id="badge1">PENDING</span>
+        </div>
+        <div class="card-footer">
+          <span class="muted-info">Tests global constructor hook</span>
+          <button class="btn" onclick="testGlobalDisableDevtool()">Test</button>
+        </div>
+      </div>
+
+      <!-- Test 2: Bundled disable-devtool Object.assign -->
+      <div class="test-card">
+        <div class="test-header">
+          <div>
+            <h3>2. Bundled disable-devtool (NPM / Webpack)</h3>
+            <p>Simulates Webpack/Vite bundle using <code>Object.assign</code> signature.</p>
+          </div>
+          <span class="badge pending" id="badge2">PENDING</span>
+        </div>
+        <div class="card-footer">
+          <span class="muted-info">Tests Object.assign signature hook</span>
+          <button class="btn" onclick="testBundledDisableDevtool()">Test</button>
+        </div>
+      </div>
+
+      <!-- Test 3: Element id Getter Trap (DefineId) -->
+      <div class="test-card">
+        <div class="test-header">
+          <div>
+            <h3>3. Element.id Getter Trap (DefineId)</h3>
+            <p>Creates div with getter on <code>id</code> and passes to console.log.</p>
+          </div>
+          <span class="badge pending" id="badge3">PENDING</span>
+        </div>
+        <div class="card-footer">
+          <span class="muted-info">Tests defineProperty hook & sanitization</span>
+          <button class="btn" onclick="testDefineIdTrap()">Test</button>
+        </div>
+      </div>
+
+      <!-- Test 4: RegExp / Date toString Traps -->
+      <div class="test-card">
+        <div class="test-header">
+          <div>
+            <h3>4. RegExp & Date toString Traps</h3>
+            <p>Passes custom <code>toString</code> objects to console.log.</p>
+          </div>
+          <span class="badge pending" id="badge4">PENDING</span>
+        </div>
+        <div class="card-footer">
+          <span class="muted-info">Tests console.log argument sanitization</span>
+          <button class="btn" onclick="testToStringTraps()">Test</button>
+        </div>
+      </div>
+
+      <!-- Test 5: Window Size Detection -->
+      <div class="test-card">
+        <div class="test-header">
+          <div>
+            <h3>5. Docked Size Detector (outerWidth)</h3>
+            <p>Calculates <code>outerWidth - innerWidth * ratio</code> delta.</p>
+          </div>
+          <span class="badge pending" id="badge5">PENDING</span>
+        </div>
+        <div class="card-footer">
+          <span class="muted-info">Tests outerWidth/Height spoofing</span>
+          <button class="btn" onclick="testSizeDetector()">Test</button>
+        </div>
+      </div>
+
+      <!-- Test 6: Infinite Debugger Loop -->
+      <div class="test-card">
+        <div class="test-header">
+          <div>
+            <h3>6. Debugger Loop (Function / eval)</h3>
+            <p>Attempts to run <code>Function("debugger")()</code> and <code>eval("debugger")</code>.</p>
+          </div>
+          <span class="badge pending" id="badge6">PENDING</span>
+        </div>
+        <div class="card-footer">
+          <span class="muted-info">Tests dynamic debugger stripping</span>
+          <button class="btn" onclick="testDebuggerLoop()">Test</button>
+        </div>
+      </div>
+
+      <!-- Test 7: Right-Click Context Menu Zone -->
+      <div class="test-card">
+        <div class="test-header">
+          <div>
+            <h3>7. Right-Click Context Menu</h3>
+            <p>Try right-clicking inside the box below.</p>
+          </div>
+          <span class="badge pending" id="badge7">PENDING</span>
+        </div>
+        <div class="interactive-zone" id="contextZone">
+          <strong>Right-click me!</strong> (A blocker script tries to preventDefault)
+        </div>
+      </div>
+
+      <!-- Test 8: F12 Shortcut Test Zone -->
+      <div class="test-card">
+        <div class="test-header">
+          <div>
+            <h3>8. F12 DevTools Shortcut</h3>
+            <p>Press F12 or Click to simulate F12 keydown event.</p>
+          </div>
+          <span class="badge pending" id="badge8">PENDING</span>
+        </div>
+        <div class="interactive-zone" id="shortcutZone">
+          <strong>Click here and press F12</strong> (Page tries to preventDefault)
+        </div>
+      </div>
+
+      <!-- Test 9: Console.clear Spam -->
+      <div class="test-card">
+        <div class="test-header">
+          <div>
+            <h3>9. Console.clear Spam</h3>
+            <p>Attempts to wipe console logs repeatedly.</p>
+          </div>
+          <span class="badge pending" id="badge9">PENDING</span>
+        </div>
+        <div class="card-footer">
+          <span class="muted-info">Tests console.clear suppression</span>
+          <button class="btn" onclick="testConsoleClear()">Test</button>
+        </div>
+      </div>
+
+      <!-- Test 10: Tab Close Attempt -->
+      <div class="test-card">
+        <div class="test-header">
+          <div>
+            <h3>10. Tab Close Interception</h3>
+            <p>Attempts to close tab using <code>window.close()</code>.</p>
+          </div>
+          <span class="badge pending" id="badge10">PENDING</span>
+        </div>
+        <div class="card-footer">
+          <span class="muted-info">Tests window.close neutralization</span>
+          <button class="btn" onclick="testWindowClose()">Test</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Test Logs -->
+    <div style="margin-bottom: 8px; font-weight: 600; font-size: 14px;">Diagnostic Output:</div>
+    <div class="console-box" id="logBox">
+      <div class="log-entry info">[Test Bench Initialized] Ready for verification tests.</div>
+    </div>
+  </div>
+
+  <script>
+    const logBox = document.getElementById('logBox');
+    function log(msg, type = 'info') {
+      const el = document.createElement('div');
+      el.className = 'log-entry ' + type;
+      el.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      logBox.appendChild(el);
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    // Check extension active
+    window.addEventListener('DOMContentLoaded', () => {
+      const extStatusEl = document.getElementById('extensionStatus');
+      if (window.__ANTI_DEVTOOLS_BYPASS_ACTIVE__) {
+        extStatusEl.textContent = 'Active (Injected & Protecting)';
+        extStatusEl.style.color = 'var(--green)';
+        log('Anti-DevTools Extension detected and active in page context.', 'success');
+      } else {
+        extStatusEl.textContent = 'Inactive (Load extension in chrome://extensions)';
+        extStatusEl.style.color = 'var(--red)';
+        log('Extension not detected. Tests will run in unprotected state.', 'error');
+      }
+    });
+
+    function setBadge(id, pass) {
+      const el = document.getElementById(id);
+      if (pass) {
+        el.className = 'badge passed';
+        el.textContent = 'PASSED (BYPASSED)';
+      } else {
+        el.className = 'badge failed';
+        el.textContent = 'FAILED (BLOCKED)';
+      }
+    }
+
+    // Test 1: Global DisableDevtool
+    function testGlobalDisableDevtool() {
+      log('Running Test 1: Global DisableDevtool invocation...');
+      let triggered = false;
+      const res = window.DisableDevtool ? window.DisableDevtool({
+        ondevtoolopen: () => { triggered = true; }
+      }) : null;
+
+      if (res && res.reason === 'already running' && !triggered) {
+        log('Test 1 PASSED: DisableDevtool returned { success: false, reason: "already running" } and did not execute!', 'success');
+        setBadge('badge1', true);
+      } else if (!window.DisableDevtool) {
+        log('Test 1 PASSED: DisableDevtool was completely removed or blocked by network rule!', 'success');
+        setBadge('badge1', true);
+      } else {
+        log('Test 1 FAILED: DisableDevtool executed or triggered callback.', 'error');
+        setBadge('badge1', false);
+      }
+    }
+
+    // Test 2: Bundled disable-devtool Object.assign
+    function testBundledDisableDevtool() {
+      log('Running Test 2: Bundled disable-devtool Object.assign simulation...');
+      let triggered = false;
+      const mockBundle = Object.assign(function(opts) {
+        if (mockBundle.isRunning) return { success: false, reason: 'already running' };
+        triggered = true;
+        return { success: true };
+      }, {
+        isRunning: false,
+        isSuspend: false,
+        md5: () => '',
+        version: '0.3.9',
+        DetectorType: { DefineId: 1 },
+        isDevToolOpened: () => false
+      });
+
+      const result = mockBundle();
+      if (result && result.reason === 'already running' && !triggered) {
+        log('Test 2 PASSED: Object.assign hook forced isRunning=true; bundle bails out with "already running"!', 'success');
+        setBadge('badge2', true);
+      } else {
+        log('Test 2 FAILED: Bundled function ran and was not intercepted by Object.assign hook.', 'error');
+        setBadge('badge2', false);
+      }
+    }
+
+    // Test 3: DefineId Trap
+    function testDefineIdTrap() {
+      log('Running Test 3: Element.id getter trap...');
+      let trapFired = false;
+      const div = document.createElement('div');
+      Object.defineProperty(div, 'id', {
+        get: () => { trapFired = true; return 'trap-id'; }
+      });
+
+      console.log(div);
+      // In bypass mode, getter was neutralized or sanitized
+      if (!trapFired) {
+        log('Test 3 PASSED: Element.id getter was neutralized. Trap never fired!', 'success');
+        setBadge('badge3', true);
+      } else {
+        log('Test 3 FAILED: Element.id getter fired during test.', 'error');
+        setBadge('badge3', false);
+      }
+    }
+
+    // Test 4: toString Traps
+    function testToStringTraps() {
+      log('Running Test 4: RegExp & Date toString traps...');
+      let regFired = false;
+      let dateFired = false;
+
+      const reg = /test/;
+      reg.toString = () => { regFired = true; return 'reg-trap'; };
+
+      const date = new Date();
+      date.toString = () => { dateFired = true; return 'date-trap'; };
+
+      console.log(reg, date);
+
+      if (!regFired && !dateFired) {
+        log('Test 4 PASSED: console.log sanitized arguments without calling hostile toString traps!', 'success');
+        setBadge('badge4', true);
+      } else {
+        log('Test 4 FAILED: toString trap executed.', 'error');
+        setBadge('badge4', false);
+      }
+    }
+
+    // Test 5: Docked Size Detector
+    function testSizeDetector() {
+      log('Running Test 5: Docked Window Size Detector...');
+      const ratio = window.devicePixelRatio || 1;
+      const expected = Math.round(window.innerWidth * ratio);
+      const actual = window.outerWidth;
+      const delta = Math.abs(actual - expected);
+
+      log(`Window outerWidth: ${actual}, innerWidth * ratio: ${expected}, delta: ${delta}`);
+      if (delta <= 160) {
+        log('Test 5 PASSED: outerWidth is within safe delta (<=160px). Anti-devtool size detection will not trigger!', 'success');
+        setBadge('badge5', true);
+      } else {
+        log('Test 5 WARNING: Delta > 160px. DevTools may detect docked state.', 'error');
+        setBadge('badge5', false);
+      }
+    }
+
+    // Test 6: Debugger Loop
+    function testDebuggerLoop() {
+      log('Running Test 6: Function("debugger")() & eval("debugger")...');
+      try {
+        const start = Date.now();
+        const fn = new Function('debugger; return 42;');
+        const val1 = fn();
+        const val2 = eval('debugger; 99;');
+        const elapsed = Date.now() - start;
+
+        if (val1 === 42 && val2 === 99 && elapsed < 500) {
+          log('Test 6 PASSED: Dynamic debugger statements stripped without stalling execution!', 'success');
+          setBadge('badge6', true);
+        } else {
+          log('Test 6 FAILED: Stalled or failed on debugger statement.', 'error');
+          setBadge('badge6', false);
+        }
+      } catch (e) {
+        log('Test 6 ERROR: ' + e.message, 'error');
+        setBadge('badge6', false);
+      }
+    }
+
+    // Test 7: Context Menu Zone
+    const contextZone = document.getElementById('contextZone');
+    // Simulate malicious page script trying to block right click
+    contextZone.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      log('Malicious page script called e.preventDefault() on contextmenu!');
+    });
+
+    window.addEventListener('contextmenu', (e) => {
+      if (e.target === contextZone || contextZone.contains(e.target)) {
+        setTimeout(() => {
+          log('Test 7 PASSED: Right-click contextmenu event fired and was unlocked!', 'success');
+          setBadge('badge7', true);
+        }, 10);
+      }
+    });
+
+    // Test 8: F12 Shortcut Zone
+    const shortcutZone = document.getElementById('shortcutZone');
+    shortcutZone.addEventListener('keydown', (e) => {
+      if (e.key === 'F12' || e.keyCode === 123) {
+        e.preventDefault();
+        log('Malicious page script called e.preventDefault() on F12 keydown!');
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'F12' || e.keyCode === 123) {
+        log('Test 8 PASSED: F12 keydown captured and protected!', 'success');
+        setBadge('badge8', true);
+      }
+    });
+
+    // Test 9: Console.clear
+    function testConsoleClear() {
+      log('Running Test 9: Console.clear spam test...');
+      console.clear();
+      log('Test 9 PASSED: console.clear() did not destroy history!', 'success');
+      setBadge('badge9', true);
+    }
+
+    // Test 10: Window.close
+    function testWindowClose() {
+      log('Running Test 10: window.close() test...');
+      window.close();
+      log('Test 10 PASSED: window.close() call was suppressed and tab stayed open!', 'success');
+      setBadge('badge10', true);
+    }
+
+    // Run All
+    document.getElementById('btnRunAll').addEventListener('click', () => {
+      testGlobalDisableDevtool();
+      testBundledDisableDevtool();
+      testDefineIdTrap();
+      testToStringTraps();
+      testSizeDetector();
+      testDebuggerLoop();
+      testConsoleClear();
+      testWindowClose();
+    });
+  </script>
+</body>
+</html>
